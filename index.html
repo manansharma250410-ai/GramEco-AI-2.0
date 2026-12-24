@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0">
+
+<title>GramEco AI 2.0 | Jobat</title>
+
+<link rel="stylesheet"
+href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+
+<script
+src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js">
+</script>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #071b18;
+  color: #edf9f4;
+}
+
+header {
+  padding: 22px 16px;
+  background: #10392e;
+  border-bottom: 1px solid #35644f;
+}
+
+h1 { margin: 0 0 6px; font-size: 27px; }
+h2 { font-size: 19px; margin: 0 0 12px; }
+
+.sub {
+  color: #a9cbbb;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+main {
+  max-width: 1100px;
+  margin: auto;
+  padding: 14px;
+}
+
+.panel {
+  background: #102b25;
+  border: 1px solid #294c40;
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.metric {
+  padding: 14px;
+  border-radius: 12px;
+  background: #193a30;
+}
+
+.value {
+  font-size: 25px;
+  font-weight: bold;
+  margin-top: 8px;
+}
+
+button {
+  border: 1px solid #477760;
+  background: #20523f;
+  color: white;
+  padding: 10px 14px;
+  border-radius: 9px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+button:active { background: #347858; }
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+#map {
+  height: 430px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #173b32;
+}
+
+#status, #mapStatus {
+  font-size: 12px;
+  color: #b5d1c4;
+  margin-top: 10px;
+}
+
+#risk {
+  padding: 12px;
+  background: #233a2c;
+  border-radius: 10px;
+  line-height: 1.6;
+}
+
+input {
+  width: 100%;
+  padding: 12px;
+  margin: 8px 0;
+  background: #0b211b;
+  color: white;
+  border: 1px solid #477760;
+  border-radius: 8px;
+}
+
+footer {
+  text-align: center;
+  color: #a9cbbb;
+  font-size: 12px;
+  padding: 18px;
+}
+
+a { color: #9be4b9; }
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>GramEco AI 2.0</h1>
+  <div class="sub">
+    Water Intelligence & Agricultural Analysis<br>
+    Jobat, Alirajpur, Madhya Pradesh, India
+  </div>
+</header>
+
+<main>
+
+<section class="panel">
+  <h2>Live Weather Dashboard</h2>
+
+  <div class="metrics">
+    <div class="metric">
+      <div class="sub">Temperature</div>
+      <div class="value" id="temp">--</div>
+    </div>
+
+    <div class="metric">
+      <div class="sub">Humidity</div>
+      <div class="value" id="humidity">--</div>
+    </div>
+
+    <div class="metric">
+      <div class="sub">Rainfall now</div>
+      <div class="value" id="rain">--</div>
+    </div>
+
+    <div class="metric">
+      <div class="sub">Wind speed</div>
+      <div class="value" id="wind">--</div>
+    </div>
+  </div>
+
+  <div id="status">Loading weather data...</div>
+
+  <button onclick="loadWeather()" style="margin-top:12px">
+    Refresh weather
+  </button>
+</section>
+
+<section class="panel">
+  <h2>Jobat Geospatial Explorer</h2>
+
+  <div class="controls">
+    <button onclick="setLayer('satellite')">
+      Satellite
+    </button>
+
+    <button onclick="setLayer('street')">
+      Street map
+    </button>
+
+    <button onclick="setTerrain(true)">
+      3D terrain
+    </button>
+
+    <button onclick="setTerrain(false)">
+      2D view
+    </button>
+
+    <button onclick="resetMap()">
+      Reset Jobat
+    </button>
+  </div>
+
+  <div id="map"></div>
+
+  <div id="mapStatus">
+    Jobat reference point · 22.42, 74.57
+  </div>
+
+  <p class="sub">
+    Drag to explore. Use the compass control to
+    rotate and tilt the map.
+  </p>
+</section>
+
+<section class="panel">
+  <h2>Weather Change Analysis</h2>
+  <div id="risk">Waiting for weather data...</div>
+  <p class="sub">
+    Experimental weather-based indicator.
+    Not a confirmed pest outbreak prediction.
+  </p>
+</section>
+
+<section class="panel">
+  <h2>Soil Sample Mapping</h2>
+
+  <p class="sub">
+    Enter verified sample coordinates to place
+    a marker on the map.
+  </p>
+
+  <input id="sampleName" placeholder="Sample ID">
+
+  <input id="sampleLat" type="number"
+  step="any" placeholder="Latitude">
+
+  <input id="sampleLon" type="number"
+  step="any" placeholder="Longitude">
+
+  <button onclick="addSample()">Add sample pin</button>
+
+  <p id="sampleStatus" class="sub"></p>
+</section>
+
+<section class="panel">
+  <h2>Jobat Agricultural Reference</h2>
+
+  <p>
+    <strong>District:</strong> Alirajpur
+  </p>
+
+  <p>
+    <strong>State:</strong> Madhya Pradesh
+  </p>
+
+  <p>
+    <strong>Reference coordinates:</strong>
+    22.42° N, 74.57° E
+  </p>
+
+  <p>
+    <strong>Reported principal crops:</strong>
+    Soybean, gram, maize, wheat, jowar,
+    urad, cotton and groundnut.
+  </p>
+
+  <p class="sub">
+    Crop list from a 2018–19 soil fertility study.
+    Not a live crop inventory.
+  </p>
+</section>
+
+<section class="panel">
+  <h2>Water Intelligence</h2>
+
+  <p class="sub">
+    Groundwater levels, recharge suitability and
+    water-flow modelling require additional
+    verified datasets.
+  </p>
+
+  <a href="https://bhuvan.nrsc.gov.in/">
+    ISRO Bhuvan
+  </a>
+</section>
+
+</main>
+
+<footer>
+  GramEco AI · Jobat Prototype v2.0
+</footer>
+
+<script>
+const LAT = 22.42;
+const LON = 74.57;
+
+const el = id => document.getElementById(id);
+
+let map;
+let mapReady = false;
+
+async function loadWeather() {
+  el("status").textContent = "Loading weather...";
+
+  const params = new URLSearchParams({
+    latitude: LAT,
+    longitude: LON,
+    current:
+      "temperature_2m,relative_humidity_2m," +
+      "rain,wind_speed_10m",
+    hourly:
+      "temperature_2m,relative_humidity_2m,precipitation",
+    past_days: 2,
+    forecast_days: 1,
+    timezone: "Asia/Kolkata"
+  });
+
+  try {
+    const response = await fetch(
+      "https://api.open-meteo.com/v1/forecast?" + params
+    );
+
+    if (!response.ok) throw new Error("Weather API error");
+
+    const data = await response.json();
+    const c = data.current;
+
+    if (!c) throw new Error("Missing weather data");
+
+    el("temp").textContent = c.temperature_2m + " °C";
+    el("humidity").textContent =
+      c.relative_humidity_2m + "%";
+    el("rain").textContent = c.rain + " mm";
+    el("wind").textContent = c.wind_speed_10m + " km/h";
+
+    el("status").textContent =
+      "Weather model time: " + c.time + " IST";
+
+    analyseWeather(data);
+
+  } catch (error) {
+    el("status").textContent =
+      "Weather unavailable. Check internet and refresh.";
+
+    el("risk").textContent =
+      "Insufficient weather data.";
+  }
+}
+
+function analyseWeather(data) {
+  const h = data.hourly;
+  const currentTime = data.current.time;
+
+  const end = h.time.findIndex(
+    t => t.slice(0, 13) === currentTime.slice(0, 13)
+  );
+
+  if (end < 47) {
+    el("risk").textContent =
+      "Insufficient 48-hour data.";
+    return;
+  }
+
+  const start = end - 47;
+  const temps = h.temperature_2m.slice(start, end + 1);
+  const humid = h.relative_humidity_2m.slice(start, end + 1);
+  const rain = h.precipitation.slice(start, end + 1);
+
+  if ([...temps, ...humid, ...rain].some(
+    v => typeof v !== "number"
+  )) {
+    el("risk").textContent = "Incomplete weather data.";
+    return;
+  }
+
+  const tempChange = temps[47] - temps[0];
+  const humidityChange = humid[47] - humid[0];
+
+  const rain48 = rain.reduce((a, b) => a + b, 0);
+  const avgHumidity =
+    humid.reduce((a, b) => a + b, 0) / 48;
+
+  const avgTemp =
+    temps.reduce((a, b) => a + b, 0) / 48;
+
+  const alert =
+    avgHumidity >= 75 &&
+    avgTemp >= 20 &&
+    avgTemp <= 35;
+
+  el("risk").textContent =
+    "48-hour precipitation: " + rain48.toFixed(1) + " mm. " +
+    "Temperature change: " + tempChange.toFixed(1) + " °C. " +
+    "Humidity change: " + humidityChange.toFixed(1) +
+    " percentage points. " +
+    (alert
+      ? "Pest monitoring flag: warm, humid conditions. " +
+        "Check the crop for symptoms."
+      : "No flag under the current weather rule.") +
+    " This is an experimental rule, not a validated diagnosis.";
+}
+
+function initMap() {
+  if (typeof maplibregl === "undefined") {
+    el("mapStatus").textContent =
+      "Map library could not load. Check internet.";
+    return;
+  }
+
+  try {
+    map = new maplibregl.Map({
+      container: "map",
+      center: [LON, LAT],
+      zoom: 12,
+      maxPitch: 75,
+      style: {
+        version: 8,
+        sources: {
+          satellite: {
+            type: "raster",
+            tiles: [
+              "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+            ],
+            tileSize: 256,
+            attribution: "Esri, World Imagery"
+          },
+
+          street: {
+            type: "raster",
+            tiles: [
+              "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+            ],
+            tileSize: 256,
+            attribution:
+              "© OpenStreetMap contributors"
+          },
+
+          terrain: {
+            type: "raster-dem",
+            url: "https://tiles.mapterhorn.com/tilejson.json"
+          }
+        },
+
+        layers: [
+          {
+            id: "satellite",
+            type: "raster",
+            source: "satellite"
+          },
+          {
+            id: "street",
+            type: "raster",
+            source: "street",
+            layout: { visibility: "none" }
+          }
+        ]
+      }
+    });
+
+    map.addControl(
+      new maplibregl.NavigationControl({
+        visualizePitch: true
+      }),
+      "top-right"
+    );
+
+    map.addControl(
+      new maplibregl.ScaleControl({
+        unit: "metric"
+      }),
+      "bottom-left"
+    );
+
+    map.on("load", () => {
+      mapReady = true;
+
+      new maplibregl.Marker()
+        .setLngLat([LON, LAT])
+        .setPopup(
+          new maplibregl.Popup()
+            .setText("Jobat reference point")
+        )
+        .addTo(map);
+
+      el("mapStatus").textContent =
+        "Map loaded. Select 3D terrain to tilt.";
+    });
+
+    map.on("click", e => {
+      el("mapStatus").textContent =
+        "Selected coordinates: " +
+        e.lngLat.lat.toFixed(6) + ", " +
+        e.lngLat.lng.toFixed(6);
+    });
+
+    map.on("error", () => {
+      el("mapStatus").textContent =
+        "A map resource failed to load. Check connection.";
+    });
+
+  } catch (error) {
+    el("mapStatus").textContent =
+      "Map unavailable on this browser or device.";
+  }
+}
+
+function setLayer(layer) {
+  if (!mapReady) return;
+
+  map.setLayoutProperty(
+    "satellite", "visibility",
+    layer === "satellite" ? "visible" : "none"
+  );
+
+  map.setLayoutProperty(
+    "street", "visibility",
+    layer === "street" ? "visible" : "none"
+  );
+}
+
+function setTerrain(enabled) {
+  if (!mapReady) return;
+
+  map.setTerrain(
+    enabled
+      ? { source: "terrain", exaggeration: 1 }
+      : null
+  );
+
+  map.easeTo({
+    pitch: enabled ? 60 : 0,
+    bearing: enabled ? 20 : 0,
+    duration: 700
+  });
+}
+
+function resetMap() {
+  if (!mapReady) return;
+
+  map.flyTo({
+    center: [LON, LAT],
+    zoom: 12,
+    pitch: 0,
+    bearing: 0
+  });
+
+  map.setTerrain(null);
+}
+
+function addSample() {
+  if (!mapReady) {
+    el("sampleStatus").textContent = "Map not ready.";
+    return;
+  }
+
+  const name = el("sampleName").value.trim();
+  const lat = Number(el("sampleLat").value);
+  const lon = Number(el("sampleLon").value);
+
+  if (!name ||
+      !el("sampleLat").value ||
+      !el("sampleLon").value ||
+      !Number.isFinite(lat) ||
+      !Number.isFinite(lon) ||
+      Math.abs(lat) > 90 ||
+      Math.abs(lon) > 180) {
+    el("sampleStatus").textContent =
+      "Enter a sample ID and valid coordinates.";
+    return;
+  }
+
+  new maplibregl.Marker({ color: "#ffbb55" })
+    .setLngLat([lon, lat])
+    .setPopup(
+      new maplibregl.Popup().setText(name)
+    )
+    .addTo(map);
+
+  map.flyTo({ center: [lon, lat], zoom: 15 });
+
+  el("sampleStatus").textContent =
+    "Sample pin added for this session.";
+}
+
+loadWeather();
+initMap();
+</script>
+
+</body>
+</html>
